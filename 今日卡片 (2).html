@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今日卡片 · 时钟 / 天气 / 名言</title>
+<style>
+  :root{
+    --line:rgba(255,255,255,.10);
+    --txt:#e9eef8;
+    --dim:#8a99b4;
+    --cyan:#4cc9f0;
+    --violet:#7b61ff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;min-height:100vh;background:#070b14;color:var(--txt);
+    font-family:system-ui,-apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    display:flex;align-items:center;justify-content:center;
+    padding:26px 18px;overflow-x:hidden;
+  }
+  body::before{
+    content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;
+    background:
+      radial-gradient(640px 420px at 18% 8%,rgba(76,201,240,.20),transparent 62%),
+      radial-gradient(720px 520px at 84% 92%,rgba(123,97,255,.18),transparent 62%);
+    animation:drift 20s ease-in-out infinite alternate;
+  }
+  @keyframes drift{to{transform:translate(3%,-3%) scale(1.1)}}
+
+  .wrap{
+    position:relative;z-index:1;width:min(940px,100%);
+    display:grid;gap:18px;grid-template-columns:1.15fr .85fr;
+  }
+  .card{
+    background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.028));
+    border:1px solid var(--line);border-radius:22px;padding:26px;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 24px 60px rgba(0,0,0,.35);
+  }
+
+  /* ---------- 时钟 ---------- */
+  .greet{font-size:15px;color:var(--cyan);letter-spacing:.12em;margin-bottom:6px}
+  .time{
+    font-size:clamp(52px,9.5vw,82px);line-height:1.02;font-weight:200;
+    letter-spacing:.02em;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";
+  }
+  .date{color:var(--dim);font-size:15px;margin-top:8px}
+  .bar{height:3px;background:rgba(255,255,255,.09);border-radius:3px;margin-top:22px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:3px;
+    background:linear-gradient(90deg,var(--cyan),var(--violet));transition:width .6s ease}
+  .daypct{color:var(--dim);font-size:13px;margin-top:9px;letter-spacing:.04em}
+
+  /* ---------- 天气 ---------- */
+  .whead{display:flex;gap:8px;align-items:center;margin-bottom:18px}
+  #city{
+    flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--line);
+    color:var(--txt);font-size:15px;font-family:inherit;padding:7px 2px;outline:none;
+  }
+  #city::placeholder{color:#5d6a83}
+  #city:focus{border-bottom-color:var(--cyan)}
+  .btn{
+    background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--txt);
+    font-family:inherit;font-size:13px;padding:8px 13px;border-radius:10px;cursor:pointer;
+    transition:.18s;white-space:nowrap;
+  }
+  .btn:hover{background:rgba(76,201,240,.18);border-color:rgba(76,201,240,.45)}
+
+  .wbody{display:flex;align-items:center;gap:16px}
+  .temp{font-size:clamp(44px,7vw,60px);font-weight:200;line-height:1;
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+  .deg{font-size:.45em;vertical-align:super;color:var(--dim)}
+  .wtext{font-size:19px;margin-bottom:7px}
+  .wsub{font-size:13px;color:var(--dim);line-height:1.65}
+  .wrow{display:flex;justify-content:space-between;gap:10px;
+    margin-top:18px;padding-top:15px;border-top:1px solid var(--line);
+    font-size:13px;color:var(--dim)}
+  .wstatus{margin-top:10px;font-size:12px;color:var(--dim);min-height:16px;letter-spacing:.02em}
+
+  /* ---------- 名言 ---------- */
+  .quote{grid-column:1/-1;position:relative;overflow:hidden}
+  .qhead{font-size:13px;color:var(--dim);letter-spacing:.16em;margin-bottom:16px}
+  .qtext{
+    font-size:clamp(17px,2.5vw,21px);line-height:1.85;margin:0;min-height:3.7em;
+    transition:opacity .18s ease,transform .18s ease;
+  }
+  .qauthor{color:var(--dim);font-size:14px;margin-top:14px;text-align:right}
+  .qbar{display:flex;align-items:center;gap:14px;margin-top:20px}
+  .nav{
+    width:38px;height:38px;flex:0 0 auto;background:rgba(255,255,255,.06);
+    border:1px solid var(--line);border-radius:50%;color:var(--txt);
+    font-size:20px;line-height:1;cursor:pointer;transition:.18s;
+    display:flex;align-items:center;justify-content:center;padding:0 0 3px;
+  }
+  .nav:hover{background:rgba(123,97,255,.28);border-color:rgba(123,97,255,.5)}
+  .dots{display:flex;gap:7px;flex:1;align-items:center;flex-wrap:wrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.18);transition:.25s}
+  .dot.on{width:22px;border-radius:6px;background:var(--cyan)}
+  .auto{
+    margin-left:auto;background:transparent;border:1px solid var(--line);
+    color:var(--dim);font-family:inherit;font-size:12px;padding:7px 14px;
+    border-radius:20px;cursor:pointer;transition:.18s;white-space:nowrap;
+  }
+  .auto:hover{color:var(--txt)}
+  .auto.on{color:#070b14;background:var(--cyan);border-color:var(--cyan)}
+
+  @media (max-width:720px){
+    .wrap{grid-template-columns:1fr}
+    .card{padding:22px}
+    .auto{margin-left:0}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <section class="card clock">
+    <div class="greet" id="greet">你好</div>
+    <div class="time" id="time">--:--:--</div>
+    <div class="date" id="date">&nbsp;</div>
+    <div class="bar"><i id="daybar"></i></div>
+    <div class="daypct" id="daypct">今天已过 0%</div>
+  </section>
+
+  <section class="card weather">
+    <div class="whead">
+      <input id="city" type="text" spellcheck="false" placeholder="输入城市，回车查询">
+      <button class="btn" id="find">查询</button>
+      <button class="btn" id="geo">定位</button>
+    </div>
+    <div class="wbody">
+      <div class="temp"><span id="temp">--</span><span class="deg">°</span></div>
+      <div>
+        <div class="wtext" id="wtext">—</div>
+        <div class="wsub" id="wsub">湿度 — · 风速 —</div>
+      </div>
+    </div>
+    <div class="wrow">
+      <span id="wrange">今日 — / —</span>
+      <span id="wplace">—</span>
+    </div>
+    <div class="wstatus" id="wstatus">正在加载天气…</div>
+  </section>
+
+  <section class="card quote">
+    <div class="qhead">今日一句</div>
+    <p class="qtext" id="qtext">&nbsp;</p>
+    <div class="qauthor" id="qauthor">—</div>
+    <div class="qbar">
+      <button class="nav" id="prev" title="上一句（← 键）">‹</button>
+      <div class="dots" id="dots"></div>
+      <button class="nav" id="next" title="下一句（→ 键）">›</button>
+      <button class="auto" id="auto" title="每 15 秒自动换一句">自动翻页</button>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+
+  /* ================= 一、时钟 ================= */
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  function greetText(h) {
+    if (h < 5)  return '夜深了，注意休息';
+    if (h < 9)  return '早上好';
+    if (h < 12) return '上午好';
+    if (h < 14) return '中午好';
+    if (h < 18) return '下午好';
+    if (h < 23) return '晚上好';
+    return '夜深了';
+  }
+
+  function tick() {
+    var n = new Date();
+    $('time').textContent = pad(n.getHours()) + ':' + pad(n.getMinutes()) + ':' + pad(n.getSeconds());
+    $('date').textContent = n.getFullYear() + ' 年 ' + (n.getMonth() + 1) + ' 月 ' +
+      n.getDate() + ' 日 · ' + WEEK[n.getDay()];
+    $('greet').textContent = greetText(n.getHours());
+
+    var pct = (n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds()) / 864;
+    $('daybar').style.width = pct.toFixed(2) + '%';
+    $('daypct').textContent = '今天已过 ' + pct.toFixed(1) + '%';
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  /* ================= 二、天气 ================= */
+  var WMO = {
+    0:  ['晴', '☀️'],
+    1:  ['大部晴朗', '🌤️'],
+    2:  ['局部多云', '⛅'],
+    3:  ['阴', '☁️'],
+    45: ['有雾', '🌫️'],
+    48: ['雾凇', '🌫️'],
+    51: ['轻微毛毛雨', '🌦️'],
+    53: ['毛毛雨', '🌦️'],
+    55: ['较密毛毛雨', '🌦️'],
+    56: ['冻毛毛雨', '🌧️'],
+    57: ['强冻毛毛雨', '🌧️'],
+    61: ['小雨', '🌧️'],
+    63: ['中雨', '🌧️'],
+    65: ['大雨', '🌧️'],
+    66: ['冻雨', '🌧️'],
+    67: ['强冻雨', '🌧️'],
+    71: ['小雪', '🌨️'],
+    73: ['中雪', '🌨️'],
+    75: ['大雪', '❄️'],
+    77: ['米雪', '🌨️'],
+    80: ['小阵雨', '🌦️'],
+    81: ['阵雨', '🌦️'],
+    82: ['强阵雨', '⛈️'],
+    85: ['小阵雪', '🌨️'],
+    86: ['强阵雪', '🌨️'],
+    95: ['雷阵雨', '⛈️'],
+    96: ['雷雨伴冰雹', '⛈️'],
+    99: ['强雷雨伴冰雹', '⛈️']
+  };
+
+  var STORE_KEY = 'daycard.city';
+
+  function saveCity(v) {
+    try { localStorage.setItem(STORE_KEY, v); } catch (e) {}
+  }
+  function readCity() {
+    try { return localStorage.getItem(STORE_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function status(msg, isErr) {
+    var el = $('wstatus');
+    el.textContent = msg || '';
+    el.style.color = isErr ? '#ff8f8f' : '#8a99b4';
+  }
+
+  function getJSON(url) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 9000);
+    return fetch(url, { signal: ctrl.signal })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .finally(function () { clearTimeout(timer); });
+  }
+
+  function renderWeather(name, region, d) {
+    var cur = d.current || {};
+    var info = WMO[cur.weather_code] || ['未知天气', '🌡️'];
+
+    $('temp').textContent = Math.round(cur.temperature_2m);
+    $('wtext').textContent = info[1] + ' ' + info[0];
+    $('wsub').textContent = '体感 ' + Math.round(cur.apparent_temperature) + '°' +
+      ' · 湿度 ' + Math.round(cur.relative_humidity_2m) + '%' +
+      ' · 风速 ' + Math.round(cur.wind_speed_10m) + ' km/h';
+
+    var mx = '—', mn = '—';
+    if (d.daily && d.daily.temperature_2m_max && d.daily.temperature_2m_max.length) {
+      mx = Math.round(d.daily.temperature_2m_max[0]);
+      mn = Math.round(d.daily.temperature_2m_min[0]);
+    }
+    $('wrange').textContent = '今日 ' + mn + '° ~ ' + mx + '°';
+    $('wplace').textContent = name + (region ? ' · ' + region : '');
+
+    if (name && name !== '当前位置') {
+      $('city').value = name;
+      saveCity(name);
+    }
+
+    var t = new Date();
+    status('更新于 ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + ' · 数据来源 Open-Meteo');
+  }
+
+  function loadByCoord(lat, lon, name, region) {
+    var url = 'https://api.open-meteo.com/v1/forecast' +
+      '?latitude=' + lat + '&longitude=' + lon +
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m' +
+      '&daily=temperature_2m_max,temperature_2m_min' +
+      '&forecast_days=1&timezone=auto';
+
+    return getJSON(url).then(function (d) {
+      renderWeather(name, region, d);
+    });
+  }
+
+  function loadByCity(name) {
+    name = (name || '').trim();
+    if (!name) { status('请先输入城市名，比如「广州」', true); return; }
+
+    status('正在查询「' + name + '」…');
+    var url = 'https://geocoding-api.open-meteo.com/v1/search?name=' +
+      encodeURIComponent(name) + '&count=1&language=zh&format=json';
+
+    getJSON(url).then(function (g) {
+      if (!g.results || !g.results.length) throw new Error('没找到这个城市');
+      var r0 = g.results[0];
+      var region = [r0.admin1, r0.country].filter(Boolean).join(' · ');
+      return loadByCoord(r0.latitude, r0.longitude, r0.name, region);
+    }).catch(function (err) {
+      status('取不到「' + name + '」的天气：' + (err && err.message ? err.message : err) +
+        '。天气需要联网，可换个城市名再试。', true);
+    });
+  }
+
+  $('find').addEventListener('click', function () { loadByCity($('city').value); });
+  $('city').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') loadByCity($('city').value);
+  });
+  $('geo').addEventListener('click', function () {
+    if (!navigator.geolocation) { status('这个浏览器不支持定位', true); return; }
+    status('正在定位…');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      loadByCoord(pos.coords.latitude, pos.coords.longitude, '当前位置', '')
+        .catch(function (err) {
+          status('定位成功，但取不到天气：' + (err && err.message ? err.message : err), true);
+        });
+    }, function () {
+      status('定位失败（可能未授权或浏览器限制），请直接输入城市名', true);
+    }, { timeout: 8000 });
+  });
+
+  var initCity = readCity() || '广州';
+  $('city').value = initCity;
+  loadByCity(initCity);
+
+  /* ================= 三、名言 ================= */
+  var QUOTES = [
+    { t: '路漫漫其修远兮，吾将上下而求索。', a: '屈原《离骚》' },
+    { t: '不积跬步，无以至千里；不积小流，无以成江海。', a: '荀子《劝学》' },
+    { t: '纸上得来终觉浅，绝知此事要躬行。', a: '陆游《冬夜读书示子聿》' },
+    { t: '长风破浪会有时，直挂云帆济沧海。', a: '李白《行路难》' },
+    { t: '山重水复疑无路，柳暗花明又一村。', a: '陆游《游山西村》' },
+    { t: '尽吾志也而不能至者，可以无悔矣。', a: '王安石《游褒禅山记》' },
+    { t: '知之为知之，不知为不知，是知也。', a: '《论语·为政》' },
+    { t: '岁月不居，时节如流。', a: '孔融《论盛孝章书》' },
+    { t: '人生如逆旅，我亦是行人。', a: '苏轼《临江仙·送钱穆父》' },
+    { t: '志之所趋，无远勿届，穷山距海，不能限也。', a: '金缨《格言联璧》' },
+    { t: '希望本是无所谓有，无所谓无的。其实地上本没有路，走的人多了，也便成了路。', a: '鲁迅《故乡》' },
+    { t: '一个人只拥有此生此世是不够的，他还应该拥有诗意的世界。', a: '王小波《万寿寺》' },
+    { t: '既然选择了远方，便只顾风雨兼程。', a: '汪国真《热爱生命》' },
+    { t: '所谓无底深渊，下去，也是前程万里。', a: '木心《素履之往》' },
+    { t: '世上只有一种英雄主义，就是在认清生活真相之后依然热爱生活。', a: '罗曼·罗兰《米开朗基罗传》' },
+    { t: '凡是过往，皆为序章。', a: '莎士比亚《暴风雨》' },
+    { t: '万物皆有裂痕，那是光照进来的地方。', a: '莱昂纳德·科恩《Anthem》' },
+    { t: '我们都在阴沟里，但仍有人仰望星空。', a: '王尔德《温德米尔夫人的扇子》' }
+  ];
+
+  var qi = 0;
+  var dotsBox = $('dots');
+
+  QUOTES.forEach(function () {
+    var s = document.createElement('span');
+    s.className = 'dot';
+    dotsBox.appendChild(s);
+  });
+
+  function paint(i) {
+    var q = QUOTES[i];
+    $('qtext').textContent = q.t;
+    $('qauthor').textContent = '— ' + q.a;
+    var ds = dotsBox.children;
+    for (var k = 0; k < ds.length; k++) {
+      if (k === i) { ds[k].className = 'dot on'; } else { ds[k].className = 'dot'; }
+    }
+  }
+
+  function turn(step) {
+    qi = (qi + step + QUOTES.length) % QUOTES.length;
+    var el = $('qtext');
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(' + (step > 0 ? 9 : -9) + 'px)';
+    setTimeout(function () {
+      paint(qi);
+      el.style.opacity = '1';
+      el.style.transform = 'translateY(0)';
+    }, 150);
+  }
+
+  paint(0);
+  $('qtext').style.opacity = '1';
+
+  $('prev').addEventListener('click', function () { turn(-1); });
+  $('next').addEventListener('click', function () { turn(1); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowLeft')  turn(-1);
+    if (e.key === 'ArrowRight') turn(1);
+  });
+
+  /* 手指左右滑动翻页 */
+  var startX = 0;
+  var card = document.querySelector('.quote');
+  card.addEventListener('touchstart', function (e) {
+    startX = e.touches[0].clientX;
+  }, { passive: true });
+  card.addEventListener('touchend', function (e) {
+    var dx = e.changedTouches[0].clientX - startX;
+    if (Math.abs(dx) > 45) turn(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  /* 自动翻页开关 */
+  var autoTimer = null;
+  $('auto').addEventListener('click', function () {
+    var b = $('auto');
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      b.className = 'auto';
+      b.textContent = '自动翻页';
+    } else {
+      autoTimer = setInterval(function () { turn(1); }, 15000);
+      b.className = 'auto on';
+      b.textContent = '自动翻页中';
+    }
+  });
+
+})();
+</script>
+</body>
+</html>
